@@ -1,34 +1,6 @@
-# Core ML/Data Science
+flask==2.3.3
+flask-cors==4.0.0
 numpy==1.24.3
 pandas==2.0.3
 scikit-learn==1.3.0
-scipy==1.11.1
-
-# Deep Learning
-torch==2.0.1
-tensorflow==2.13.0
-
-# API Framework
-fastapi==0.104.1
-uvicorn[standard]==0.24.0
-pydantic==2.5.0
-pydantic-settings==2.1.0
-
-# Database & Caching
-sqlalchemy==2.0.23
-redis==5.0.1
-psycopg2-binary==2.9.9
-
-# Monitoring & Logging
-prometheus-client==0.19.0
-python-json-logger==2.0.7
-
-# Utilities
-python-dotenv==1.0.0
-python-multipart==0.0.6
-httpx==0.25.2
-aiofiles==23.2.1
-
-# Model Serving
-mlflow==2.9.2
-joblib==1.3.2
+requests==2.31.0

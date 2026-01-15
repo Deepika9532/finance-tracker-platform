@@ -7,6 +7,16 @@ import org.springframework.security.core.userdetails.UserDetails
 import java.util.*
 
 /**
+ * Extended user details interface
+ */
+interface UserDetailsWithInfo : UserDetails {
+    val userId: UUID?
+    val email: String?
+    
+    fun getFullName(): String?
+}
+
+/**
  * Utility class for security operations
  */
 object SecurityUtils {

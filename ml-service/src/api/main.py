@@ -1,176 +1,202 @@
-"""Main FastAPI application.
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+import uuid
+import datetime
+from typing import Dict, List, Any
 
-This module creates and configures the FastAPI application with all routes,
-middleware, and startup/shutdown handlers.
-"""
+app = Flask(__name__)
+CORS(app)  # Enable CORS for cross-origin requests
 
-from contextlib import asynccontextmanager
-from typing import AsyncGenerator
-
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.gzip import GZipMiddleware
-from prometheus_client import make_asgi_app
-
-from config import get_settings, setup_logging, get_logger
-from api.middleware.auth_middleware import AuthMiddleware
-from api.middleware.logging_middleware import LoggingMiddleware
-from api.middleware.error_handler import setup_exception_handlers
-from api.routes import health, predictions, training, analytics, feedback
-
-# Setup logging
-setup_logging()
-logger = get_logger(__name__)
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator:
-    """Lifespan context manager for startup and shutdown events.
-    
-    This handles:
-    - Database connection initialization
-    - Model loading
-    - Cache initialization
-    - Cleanup on shutdown
-    """
-    settings = get_settings()
-    
-    # Startup
-    logger.info(f"Starting {settings.app_name} v{settings.app_version}")
-    logger.info(f"Environment: {settings.app_env}")
-    
-    # Initialize connections (database, redis, etc.)
-    # TODO: Add database initialization
-    # TODO: Add Redis initialization
-    # TODO: Load ML models
-    
-    # Initialize model registry
-    # TODO: Initialize model loading and caching mechanisms
-    
-    logger.info("Application startup complete")
-    
-    yield
-    
-    # Shutdown
-    logger.info("Application shutdown initiated")
-    
-    # Cleanup connections
-    # TODO: Close database connections
-    # TODO: Close Redis connections
-    # TODO: Cleanup model resources
-    
-    logger.info("Application shutdown complete")
-
-
-def create_application() -> FastAPI:
-    """Create and configure the FastAPI application.
-    
-    Returns:
-        FastAPI: Configured FastAPI application instance
-    """
-    settings = get_settings()
-    
-    # Create FastAPI app
-    app = FastAPI(
-        title=settings.app_name,
-        description="Production-ready ML service with model serving, training, and analytics",
-        version=settings.app_version,
-        docs_url="/docs" if settings.debug else None,
-        redoc_url="/redoc" if settings.debug else None,
-        openapi_url="/openapi.json" if settings.debug else None,
-        lifespan=lifespan,
-        # Add additional configuration
-        servers=[
-            {"url": f"http://{settings.api_host}:{settings.api_port}{settings.api_prefix}"}
+# Mock ML prediction functions (would be replaced with actual ML models)
+def mock_spending_prediction(user_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Mock function to simulate spending predictions"""
+    return {
+        "userId": user_data["userId"],
+        "predictions": [
+            {"date": "2023-12-01", "predictedAmount": 125.50, "category": "Food"},
+            {"date": "2023-12-02", "predictedAmount": 75.25, "category": "Transportation"},
+            {"date": "2023-12-03", "predictedAmount": 200.00, "category": "Shopping"}
         ],
-    )
+        "confidence": 0.85,
+        "timestamp": datetime.datetime.now().isoformat()
+    }
+
+def mock_anomaly_detection(user_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Mock function to simulate anomaly detection"""
+    return {
+        "userId": user_data["userId"],
+        "anomalies": [
+            {"transactionId": "123", "amount": 1500.00, "category": "Entertainment", "severity": "HIGH"},
+            {"transactionId": "124", "amount": 45.99, "category": "Groceries", "severity": "LOW"}
+        ],
+        "anomalyCount": 2,
+        "confidence": 0.92,
+        "timestamp": datetime.datetime.now().isoformat()
+    }
+
+def mock_model_training(user_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Mock function to simulate model training"""
+    return {
+        "userId": user_data["userId"],
+        "modelId": str(uuid.uuid4()),
+        "status": "COMPLETED",
+        "metrics": {
+            "accuracy": 0.94,
+            "precision": 0.91,
+            "recall": 0.89
+        },
+        "trainedAt": datetime.datetime.now().isoformat()
+    }
+
+@app.route('/health', methods=['GET'])
+def health_check():
+    """Health check endpoint"""
+    return jsonify({
+        "status": "healthy",
+        "timestamp": datetime.datetime.now().isoformat(),
+        "service": "ML Prediction Service"
+    })
+
+@app.route('/api/v1/predict', methods=['POST'])
+def predict():
+    """Endpoint for making predictions"""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+        
+        # Validate required fields
+        if "userId" not in data:
+            return jsonify({"error": "userId is required"}), 400
+        
+        # Process prediction based on type
+        prediction_type = data.get("predictionType", "spending")
+        
+        if prediction_type == "spending":
+            result = mock_spending_prediction(data)
+        elif prediction_type == "anomaly":
+            result = mock_anomaly_detection(data)
+        else:
+            result = mock_spending_prediction(data)
+        
+        return jsonify(result), 200
     
-    # Configure CORS
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=settings.cors_allow_credentials,
-        allow_methods=settings.cors_allow_methods,
-        allow_headers=settings.cors_allow_headers,
-    )
-    
-    # Add GZip compression
-    app.add_middleware(GZipMiddleware, minimum_size=1000)
-    
-    # Add custom middleware
-    app.add_middleware(LoggingMiddleware)
-    app.add_middleware(AuthMiddleware)
-    
-    # Setup exception handlers
-    setup_exception_handlers(app)
-    
-    # Include routers
-    app.include_router(
-        health.router,
-        tags=["Health"],
-    )
-    
-    app.include_router(
-        predictions.router,
-        prefix=settings.api_prefix,
-        tags=["Predictions"],
-    )
-    
-    app.include_router(
-        training.router,
-        prefix=settings.api_prefix,
-        tags=["Training"],
-    )
-    
-    app.include_router(
-        analytics.router,
-        prefix=settings.api_prefix,
-        tags=["Analytics"],
-    )
-    
-    app.include_router(
-        feedback.router,
-        prefix=settings.api_prefix,
-        tags=["Feedback"],
-    )
-    
-    # Mount Prometheus metrics endpoint
-    if settings.enable_metrics:
-        metrics_app = make_asgi_app()
-        app.mount("/metrics", metrics_app)
-    
-    @app.get("/")
-    async def root():
-        """Root endpoint."""
-        return {
-            "name": settings.app_name,
-            "version": settings.app_version,
-            "status": "running",
-            "environment": settings.app_env,
-            "docs": "/docs" if settings.debug else "disabled",
-            "api_prefix": settings.api_prefix,
-            "health_check": f"{settings.api_prefix}/health",
+    except Exception as e:
+        return jsonify({
+            "error": str(e),
+            "timestamp": datetime.datetime.now().isoformat()
+        }), 500
+
+@app.route('/api/v1/predict/batch', methods=['POST'])
+def batch_predict():
+    """Endpoint for making batch predictions"""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+        
+        if "userId" not in data:
+            return jsonify({"error": "userId is required"}), 400
+        
+        # Process batch prediction
+        result = {
+            "userId": data["userId"],
+            "predictions": [],
+            "totalProcessed": len(data.get("transactions", [])),
+            "timestamp": datetime.datetime.now().isoformat()
         }
+        
+        # Mock processing of each transaction
+        for i, transaction in enumerate(data.get("transactions", [])):
+            result["predictions"].append({
+                "index": i,
+                "originalTransaction": transaction,
+                "prediction": {"expected": True, "confidence": 0.85}
+            })
+        
+        return jsonify(result), 200
     
-    logger.info(f"FastAPI application created: {settings.app_name}")
+    except Exception as e:
+        return jsonify({
+            "error": str(e),
+            "timestamp": datetime.datetime.now().isoformat()
+        }), 500
+
+@app.route('/api/v1/predict/timeseries', methods=['POST'])
+def predict_time_series():
+    """Endpoint for making time series predictions"""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+        
+        if "userId" not in data:
+            return jsonify({"error": "userId is required"}), 400
+        
+        # Mock time series prediction
+        result = {
+            "userId": data["userId"],
+            "predictions": [],
+            "confidence": 0.88,
+            "forecastPeriod": data.get("forecastPeriod", 30),
+            "timestamp": datetime.datetime.now().isoformat()
+        }
+        
+        # Generate mock predictions for the forecast period
+        for i in range(data.get("forecastPeriod", 30)):
+            result["predictions"].append({
+                "dayOffset": i,
+                "predictedAmount": round(50.0 + (i * 0.5) + (hash(str(i)) % 20), 2),
+                "category": "General"
+            })
+        
+        return jsonify(result), 200
     
-    return app
+    except Exception as e:
+        return jsonify({
+            "error": str(e),
+            "timestamp": datetime.datetime.now().isoformat()
+        }), 500
 
-
-# Create the application instance
-app = create_application()
-
-
-if __name__ == "__main__":
-    import uvicorn
+@app.route('/api/v1/model/train', methods=['POST'])
+def train_model():
+    """Endpoint for training models"""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+        
+        if "userId" not in data:
+            return jsonify({"error": "userId is required"}), 400
+        
+        result = mock_model_training(data)
+        return jsonify(result), 200
     
-    settings = get_settings()
+    except Exception as e:
+        return jsonify({
+            "error": str(e),
+            "timestamp": datetime.datetime.now().isoformat()
+        }), 500
+
+@app.route('/api/v1/anomaly/detect', methods=['POST'])
+def detect_anomaly():
+    """Endpoint for detecting anomalies"""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+        
+        if "userId" not in data:
+            return jsonify({"error": "userId is required"}), 400
+        
+        result = mock_anomaly_detection(data)
+        return jsonify(result), 200
     
-    uvicorn.run(
-        "api.main:app",
-        host=settings.api_host,
-        port=settings.api_port,
-        reload=settings.api_reload,
-        workers=1 if settings.api_reload else settings.api_workers,
-        log_level=settings.log_level.lower(),
-    )
+    except Exception as e:
+        return jsonify({
+            "error": str(e),
+            "timestamp": datetime.datetime.now().isoformat()
+        }), 500
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=8000, debug=True)

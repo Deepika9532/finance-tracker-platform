@@ -2,7 +2,7 @@ package com.finance.tracker.application.service.auth
 
 import com.finance.tracker.domain.entities.User
 import com.finance.tracker.domain.repositories.UserRepository
-import com.finance.tracker.infrastructure.security.JwtTokenService
+import com.finance.tracker.infrastructure.security.JwtTokenProvider
 import org.springframework.stereotype.Service
 import java.util.*
 
@@ -13,7 +13,7 @@ interface AuthService {
 
 @Service
 class AuthServiceImpl(
-    private val jwtTokenService: JwtTokenService,
+    private val jwtTokenProvider: JwtTokenProvider,
     private val userRepository: UserRepository
 ) : AuthService {
     
@@ -27,7 +27,7 @@ class AuthServiceImpl(
     
     override fun extractUserIdFromToken(token: String): UUID? {
         return try {
-            jwtTokenService.extractUserIdFromToken(token)
+            jwtTokenProvider.getUserIdFromToken(token)
         } catch (e: Exception) {
             null
         }

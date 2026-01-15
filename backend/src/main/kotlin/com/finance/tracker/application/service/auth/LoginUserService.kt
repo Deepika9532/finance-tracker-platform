@@ -1,5 +1,4 @@
-// src/main/kotlin/com/finance/tracker/core/service/auth/LoginUserService.kt
-package com.finance.tracker.core.service.auth
+package com.finance.tracker.application.service.auth
 
 import com.finance.tracker.api.dto.request.auth.LoginRequest
 import com.finance.tracker.api.dto.response.auth.JwtTokenResponse
@@ -20,7 +19,7 @@ import java.time.LocalDateTime
 class LoginUserService(
     private val userRepository: UserRepository,
     private val passwordEncoder: PasswordEncoder,
-    private val jwtTokenService: JwtTokenService,
+    private val jwtTokenProvider: JwtTokenProvider,
     private val auditService: AuditService? = null,
     private val loginAttemptService: LoginAttemptService? = null,
     private val userMapper: UserMapper = UserMapper()
@@ -95,7 +94,7 @@ class LoginUserService(
     @Transactional
     fun validateLoginSession(token: String): UserResponse {
         return try {
-            val userId = jwtTokenService.extractUserIdFromToken(token)
+            val userId = jwtTokenProvider.getUserIdFromToken(token)
             val user = userRepository.findById(userId)
                 .orElseThrow { BusinessException("User not found") }
             
@@ -115,7 +114,7 @@ class LoginUserService(
         try {
             // Invalidate token if provided
             token?.let {
-                jwtTokenService.invalidateToken(it)
+                // TODO: Implement token invalidation in JwtTokenProvider
             }
 
             // Log logout event
@@ -141,7 +140,7 @@ class LoginUserService(
 
         try {
             // Invalidate all user tokens
-            jwtTokenService.invalidateAllUserTokens(userId)
+            // TODO: Implement invalidateAllUserTokens in JwtTokenProvider
 
             // Log event
             auditService?.logEvent(
@@ -302,9 +301,19 @@ class LoginUserService(
     }
 
     private fun generateTokens(user: User, rememberMe: Boolean): JwtTokenResponse {
-        return jwtTokenService.generateTokens(
-            user = user,
-            rememberMe = rememberMe
+        // Generate JWT tokens using the provider
+        val accessToken = jwtTokenProvider.generateTokenWithClaims(
+            user.email,
+            mapOf("userId" to user.id.toString(), "role" to "USER")
+        )
+        
+        val refreshToken = jwtTokenProvider.generateRefreshToken(user.email)
+        
+        return JwtTokenResponse(
+            accessToken = accessToken,
+            refreshToken = refreshToken,
+            tokenType = "Bearer",
+            expiresIn = jwtTokenProvider.getRemainingValidityTime(accessToken)
         )
     }
 

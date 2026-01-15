@@ -1,4 +1,3 @@
-// src/main/kotlin/com/finance/tracker/infrastructure/security/JwtTokenProvider.kt
 package com.finance.tracker.infrastructure.security
 
 import io.jsonwebtoken.Claims
@@ -93,9 +92,10 @@ class JwtTokenProvider(
     /**
      * Extract user ID from JWT token (if stored as claim)
      */
-    fun getUserIdFromToken(token: String): String? {
+    fun getUserIdFromToken(token: String): UUID? {
         val claims = getAllClaimsFromToken(token)
-        return claims["userId"] as? String
+        val userIdStr = claims["userId"] as? String
+        return userIdStr?.let { UUID.fromString(it) }
     }
     
     /**
@@ -194,6 +194,14 @@ class JwtTokenProvider(
         return builder
             .signWith(key, SignatureAlgorithm.HS256)
             .compact()
+    }
+    
+    /**
+     * Extract a specific claim by name
+     */
+    fun getClaimFromToken(token: String, claimName: String): Any? {
+        val claims = getAllClaimsFromToken(token)
+        return claims[claimName]
     }
     
     /**

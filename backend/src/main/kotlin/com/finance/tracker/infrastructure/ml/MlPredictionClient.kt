@@ -1,7 +1,21 @@
 // src/main/kotlin/com/finance/tracker/infrastructure/ml/MlPredictionClient.kt
 package com.finance.tracker.infrastructure.ml
 
-import com.finance.tracker.infrastructure.ml.models.*
+import com.finance.tracker.infrastructure.ml.models.PredictionRequest
+import com.finance.tracker.infrastructure.ml.models.BatchPredictionRequest
+import com.finance.tracker.infrastructure.ml.models.TimeSeriesPredictionRequest
+import com.finance.tracker.infrastructure.ml.models.ModelTrainingRequest
+import com.finance.tracker.infrastructure.ml.models.FeatureImportanceRequest
+import com.finance.tracker.infrastructure.ml.models.AnomalyDetectionRequest
+import com.finance.tracker.infrastructure.ml.models.PredictionResponse
+import com.finance.tracker.infrastructure.ml.models.BatchPredictionResponse
+import com.finance.tracker.infrastructure.ml.models.TimeSeriesPredictionResponse
+import com.finance.tracker.infrastructure.ml.models.ModelTrainingResponse
+import com.finance.tracker.infrastructure.ml.models.FeatureImportanceResponse
+import com.finance.tracker.infrastructure.ml.models.AnomalyDetectionResponse
+import com.finance.tracker.infrastructure.ml.models.ModelPerformanceMetrics
+import com.finance.tracker.infrastructure.ml.models.ModelInfo
+import com.finance.tracker.infrastructure.ml.models.PredictionType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.springframework.beans.factory.annotation.Value
@@ -36,6 +50,7 @@ class MlPredictionClient(
         webClientBuilder
             .baseUrl(mlServiceBaseUrl)
             .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
             .apply {
                 if (mlServiceApiKey.isNotBlank()) {
                     defaultHeader("X-API-Key", mlServiceApiKey)
