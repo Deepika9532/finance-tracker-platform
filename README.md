@@ -267,4 +267,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 <p align="center">
   Made with ❤️ for financial freedom
-</p>
+</p>"# Finance-Tracker-Platform" 
