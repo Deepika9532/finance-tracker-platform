@@ -1,0 +1,296 @@
+databaseChangeLog:
+  - changeSet:
+      id: 016-add-triggers-functions
+      author: FinanceAI Team
+      changes:
+        - sql:
+            sql: >
+              CREATE OR REPLACE FUNCTION update_updated_at_column()
+              RETURNS TRIGGER AS $$
+              BEGIN
+                NEW.updated_at = CURRENT_TIMESTAMP;
+                RETURN NEW;
+              END;
+              $$ language 'plpgsql';
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER update_users_updated_at
+              BEFORE UPDATE ON users
+              FOR EACH ROW
+              EXECUTE FUNCTION update_updated_at_column();
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER update_transactions_updated_at
+              BEFORE UPDATE ON transactions
+              FOR EACH ROW
+              EXECUTE FUNCTION update_updated_at_column();
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER update_budgets_updated_at
+              BEFORE UPDATE ON budgets
+              FOR EACH ROW
+              EXECUTE FUNCTION update_updated_at_column();
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER update_savings_goals_updated_at
+              BEFORE UPDATE ON savings_goals
+              FOR EACH ROW
+              EXECUTE FUNCTION update_updated_at_column();
+        
+        - sql:
+            sql: >
+              CREATE OR REPLACE FUNCTION create_audit_log()
+              RETURNS TRIGGER AS $$
+              DECLARE
+                audit_data JSONB;
+              BEGIN
+                IF TG_OP = 'INSERT' THEN
+                  audit_data := jsonb_build_object(
+                    'action', 'CREATE',
+                    'entity_type', TG_TABLE_NAME,
+                    'entity_id', NEW.user_id,
+                    'new_values', row_to_json(NEW),
+                    'created_at', CURRENT_TIMESTAMP
+                  );
+                ELSIF TG_OP = 'UPDATE' THEN
+                  audit_data := jsonb_build_object(
+                    'action', 'UPDATE',
+                    'entity_type', TG_TABLE_NAME,
+                    'entity_id', NEW.user_id,
+                    'old_values', row_to_json(OLD),
+                    'new_values', row_to_json(NEW),
+                    'created_at', CURRENT_TIMESTAMP
+                  );
+                ELSIF TG_OP = 'DELETE' THEN
+                  audit_data := jsonb_build_object(
+                    'action', 'DELETE',
+                    'entity_type', TG_TABLE_NAME,
+                    'entity_id', OLD.user_id,
+                    'old_values', row_to_json(OLD),
+                    'created_at', CURRENT_TIMESTAMP
+                  );
+                END IF;
+                
+                INSERT INTO audit_logs (
+                  audit_id,
+                  user_id,
+                  action,
+                  entity_type,
+                  entity_id,
+                  old_values,
+                  new_values,
+                  created_at
+                ) VALUES (
+                  gen_random_uuid(),
+                  COALESCE(NEW.user_id, OLD.user_id),
+                  audit_data->>'action',
+                  audit_data->>'entity_type',
+                  audit_data->>'entity_id',
+                  audit_data->'old_values',
+                  audit_data->'new_values',
+                  (audit_data->>'created_at')::TIMESTAMP
+                );
+                
+                RETURN COALESCE(NEW, OLD);
+              END;
+              $$ language 'plpgsql';
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER audit_users
+              AFTER INSERT OR UPDATE OR DELETE ON users
+              FOR EACH ROW
+              EXECUTE FUNCTION create_audit_log();
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER audit_transactions
+              AFTER INSERT OR UPDATE OR DELETE ON transactions
+              FOR EACH ROW
+              EXECUTE FUNCTION create_audit_log();
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER audit_budgets
+              AFTER INSERT OR UPDATE OR DELETE ON budgets
+              FOR EACH ROW
+              EXECUTE FUNCTION create_audit_log();
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER audit_savings_goals
+              AFTER INSERT OR UPDATE OR DELETE ON savings_goals
+              FOR EACH ROW
+              EXECUTE FUNCTION create_audit_log();
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER audit_ml_predictions
+              AFTER INSERT OR UPDATE OR DELETE ON ml_predictions
+              FOR EACH ROW
+              EXECUTE FUNCTION create_audit_log();
+        
+        - sql:
+            sql: >
+              CREATE OR REPLACE FUNCTION check_budget_threshold()
+              RETURNS TRIGGER AS $$
+              DECLARE
+                total_spent DECIMAL;
+                budget_amount DECIMAL;
+                threshold_percent INTEGER;
+                current_percent DECIMAL;
+              BEGIN
+                IF TG_TABLE_NAME = 'transactions' AND NEW.type = 'EXPENSE' THEN
+                  -- Calculate total spent for this category in current month
+                  SELECT COALESCE(SUM(amount), 0) INTO total_spent
+                  FROM transactions t
+                  WHERE t.user_id = NEW.user_id
+                    AND t.category_id = NEW.category_id
+                    AND EXTRACT(MONTH FROM t.transaction_date) = EXTRACT(MONTH FROM NEW.transaction_date)
+                    AND EXTRACT(YEAR FROM t.transaction_date) = EXTRACT(YEAR FROM NEW.transaction_date)
+                    AND t.type = 'EXPENSE';
+                  
+                  -- Get budget for this category and month
+                  SELECT b.amount, b.notification_threshold INTO budget_amount, threshold_percent
+                  FROM budgets b
+                  WHERE b.user_id = NEW.user_id
+                    AND b.category_id = NEW.category_id
+                    AND b.month = EXTRACT(MONTH FROM NEW.transaction_date)
+                    AND b.year = EXTRACT(YEAR FROM NEW.transaction_date)
+                  LIMIT 1;
+                  
+                  IF budget_amount IS NOT NULL AND budget_amount > 0 THEN
+                    current_percent := (total_spent / budget_amount) * 100;
+                    
+                    IF current_percent >= threshold_percent THEN
+                      -- Log notification (in real app, this would send email/push notification)
+                      INSERT INTO audit_logs (
+                        audit_id,
+                        user_id,
+                        action,
+                        entity_type,
+                        entity_id,
+                        new_values,
+                        created_at
+                      ) VALUES (
+                        gen_random_uuid(),
+                        NEW.user_id,
+                        'BUDGET_THRESHOLD_REACHED',
+                        'budget',
+                        NEW.category_id::TEXT,
+                        jsonb_build_object(
+                          'category_id', NEW.category_id,
+                          'total_spent', total_spent,
+                          'budget_amount', budget_amount,
+                          'percentage', current_percent,
+                          'threshold', threshold_percent
+                        ),
+                        CURRENT_TIMESTAMP
+                      );
+                    END IF;
+                  END IF;
+                END IF;
+                
+                RETURN NEW;
+              END;
+              $$ language 'plpgsql';
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER check_budget_on_transaction
+              AFTER INSERT OR UPDATE ON transactions
+              FOR EACH ROW
+              EXECUTE FUNCTION check_budget_threshold();
+        
+        - sql:
+            sql: >
+              CREATE OR REPLACE FUNCTION update_savings_progress()
+              RETURNS TRIGGER AS $$
+              BEGIN
+                IF TG_TABLE_NAME = 'transactions' AND NEW.type = 'INCOME' THEN
+                  -- Automatically allocate 10% of income to savings goals
+                  DECLARE
+                    savings_amount DECIMAL := NEW.amount * 0.10;
+                    goal_record RECORD;
+                  BEGIN
+                    FOR goal_record IN 
+                      SELECT goal_id, (target_amount - current_amount) as remaining
+                      FROM savings_goals
+                      WHERE user_id = NEW.user_id 
+                        AND is_completed = false
+                        AND (target_date IS NULL OR target_date >= CURRENT_DATE)
+                      ORDER BY priority ASC, target_date ASC
+                    LOOP
+                      IF savings_amount <= 0 THEN
+                        EXIT;
+                      END IF;
+                      
+                      IF savings_amount >= goal_record.remaining THEN
+                        -- Complete this goal
+                        UPDATE savings_goals
+                        SET 
+                          current_amount = target_amount,
+                          is_completed = true,
+                          updated_at = CURRENT_TIMESTAMP
+                        WHERE goal_id = goal_record.goal_id;
+                        
+                        savings_amount := savings_amount - goal_record.remaining;
+                      ELSE
+                        -- Add partial amount to this goal
+                        UPDATE savings_goals
+                        SET 
+                          current_amount = current_amount + savings_amount,
+                          updated_at = CURRENT_TIMESTAMP
+                        WHERE goal_id = goal_record.goal_id;
+                        
+                        savings_amount := 0;
+                      END IF;
+                    END LOOP;
+                  END;
+                END IF;
+                
+                RETURN NEW;
+              END;
+              $$ language 'plpgsql';
+        
+        - sql:
+            sql: >
+              CREATE TRIGGER auto_savings_on_income
+              AFTER INSERT ON transactions
+              FOR EACH ROW
+              EXECUTE FUNCTION update_savings_progress();
+      rollback:
+        - sql:
+            sql: DROP TRIGGER IF EXISTS auto_savings_on_income ON transactions;
+        - sql:
+            sql: DROP TRIGGER IF EXISTS check_budget_on_transaction ON transactions;
+        - sql:
+            sql: DROP TRIGGER IF EXISTS audit_ml_predictions ON ml_predictions;
+        - sql:
+            sql: DROP TRIGGER IF EXISTS audit_savings_goals ON savings_goals;
+        - sql:
+            sql: DROP TRIGGER IF EXISTS audit_budgets ON budgets;
+        - sql:
+            sql: DROP TRIGGER IF EXISTS audit_transactions ON transactions;
+        - sql:
+            sql: DROP TRIGGER IF EXISTS audit_users ON users;
+        - sql:
+            sql: DROP TRIGGER IF EXISTS update_savings_goals_updated_at ON savings_goals;
+        - sql:
+            sql: DROP TRIGGER IF EXISTS update_budgets_updated_at ON budgets;
+        - sql:
+            sql: DROP TRIGGER IF EXISTS update_transactions_updated_at ON transactions;
+        - sql:
+            sql: DROP TRIGGER IF EXISTS update_users_updated_at ON users;
+        - sql:
+            sql: DROP FUNCTION IF EXISTS update_savings_progress();
+        - sql:
+            sql: DROP FUNCTION IF EXISTS check_budget_threshold();
+        - sql:
+            sql: DROP FUNCTION IF EXISTS create_audit_log();
+        - sql:
+            sql: DROP FUNCTION IF EXISTS update_updated_at_column();

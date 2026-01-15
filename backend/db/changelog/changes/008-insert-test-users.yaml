@@ -1,0 +1,64 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-insert-test-users
+      author: FinanceAI Team
+      changes:
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: user_id
+                  value: a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11
+              - column:
+                  name: username
+                  value: johndoe
+              - column:
+                  name: email
+                  value: john.doe@example.com
+              - column:
+                  name: password_hash
+                  value: $2a$10$N9qo8uLOickgx2ZMRZoMye.MH7qU6Z.HbU5Qn9L2Mp7v6J8Q8cQ1a
+              - column:
+                  name: first_name
+                  value: John
+              - column:
+                  name: last_name
+                  value: Doe
+              - column:
+                  name: currency
+                  value: USD
+              - column:
+                  name: monthly_income
+                  value: 5000.00
+        
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: user_id
+                  value: b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12
+              - column:
+                  name: username
+                  value: janedoe
+              - column:
+                  name: email
+                  value: jane.doe@example.com
+              - column:
+                  name: password_hash
+                  value: $2a$10$N9qo8uLOickgx2ZMRZoMye.MH7qU6Z.HbU5Qn9L2Mp7v6J8Q8cQ1a
+              - column:
+                  name: first_name
+                  value: Jane
+              - column:
+                  name: last_name
+                  value: Doe
+              - column:
+                  name: currency
+                  value: EUR
+              - column:
+                  name: monthly_income
+                  value: 4500.00
+      rollback:
+        - delete:
+            tableName: users
+            where: user_id IN ('a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12')

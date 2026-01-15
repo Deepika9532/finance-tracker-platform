@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  ml-service:
+    build:
+      context: ../../
+      dockerfile: deployment/docker/Dockerfile.prod
+    container_name: ml-service-prod
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://mluser:mypassword@db:5432/ml_service_db
+      - API_KEY=${API_KEY:-dev-api-key-change-in-production}
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-key-change-in-production}
+      - LOG_LEVEL=INFO
+      - MODEL_STORAGE_PATH=/models
+    volumes:
+      - ml_models_volume:/models
+      - ml_logs_volume:/logs
+    depends_on:
+      - db
+    networks:
+      - ml_network
+
+  db:
+    image: postgres:13
+    container_name: ml-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=ml_service_db
+      - POSTGRES_USER=mluser
+      - POSTGRES_PASSWORD=mypassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - ml_network
+
+  redis:
+    image: redis:6-alpine
+    container_name: ml-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ml_network
+
+volumes:
+  postgres_data:
+  ml_models_volume:
+  ml_logs_volume:
+  redis_data:
+
+networks:
+  ml_network:
+    driver: bridge

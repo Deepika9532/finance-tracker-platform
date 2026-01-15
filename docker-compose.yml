@@ -1,0 +1,335 @@
+version: '3.8'
+
+services:
+  # Shared Services
+  postgres:
+    image: postgres:15-alpine
+    container_name: finance-tracker-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-finance_tracker}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/db/scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - finance-platform-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: finance-tracker-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - finance-platform-network
+
+  # Backend Service (Spring Boot + Kotlin)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile
+    container_name: finance-tracker-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      # Spring Configuration
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      SERVER_PORT: 8080
+      
+      # Database Configuration
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-finance_tracker}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      
+      # Redis Configuration
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      
+      # JWT Configuration
+      JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}
+      
+      # CORS Configuration
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost:8081}
+      
+      # ML Service Integration
+      APP_ML_SERVICE_URL: http://ml-service:8000
+      APP_ML_SERVICE_ENABLED: ${ML_SERVICE_ENABLED:-true}
+      
+      # Actuator Configuration
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,metrics,prometheus
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: always
+      
+      # Logging
+      LOGGING_LEVEL_ROOT: ${LOG_LEVEL_ROOT:-INFO}
+      LOGGING_LEVEL_COM_FINANCETRACKER: ${LOG_LEVEL_APP:-DEBUG}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - ./backend:/app
+      - gradle_cache:/root/.gradle
+      - backend_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - finance-platform-network
+
+  # ML Service (FastAPI + Python)
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    container_name: finance-tracker-ml-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-finance_tracker}_ml
+      REDIS_URL: redis://redis:6379/1
+      MODEL_PATH: /app/models
+      LOG_LEVEL: ${ML_LOG_LEVEL:-INFO}
+      API_KEY: ${ML_API_KEY:-change-this-api-key}
+      BACKEND_SERVICE_URL: http://backend:8080
+    env_file:
+      - ./.env
+    volumes:
+      - ./ml-service/models:/app/models
+      - ./ml-service/data:/app/data
+      - ml_service_logs:/app/logs
+    ports:
+      - "${ML_SERVICE_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - finance-platform-network
+
+  # Mobile App Development (Flutter)
+  mobile-app:
+    build:
+      context: ./mobile-app
+      dockerfile: Dockerfile.dev
+    container_name: finance-tracker-mobile
+    restart: unless-stopped
+    volumes:
+      - ./mobile-app:/app
+      - flutter_pub_cache:/root/.pub-cache
+      - flutter_build_cache:/app/build
+    ports:
+      - "${MOBILE_PORT:-8081}:8081"
+    environment:
+      FLUTTER_BACKEND_URL: http://host.docker.internal:8080
+      FLUTTER_ML_SERVICE_URL: http://host.docker.internal:8000
+    networks:
+      - finance-platform-network
+    profiles:
+      - mobile-dev
+
+  # Frontend Application (React + Vite)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    container_name: finance-tracker-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      VITE_API_URL: http://localhost:8080/api
+      VITE_ML_SERVICE_URL: http://localhost:8000
+      VITE_APP_NAME: ${APP_NAME:-Finance Tracker}
+      VITE_APP_VERSION: ${APP_VERSION:-1.0.0}
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - finance-platform-network
+    command: npm run dev -- --host 0.0.0.0
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: finance-tracker-nginx
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+      - ml-service
+    ports:
+      - "${NGINX_PORT:-80}:80"
+      - "${NGINX_SSL_PORT:-443}:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - nginx_logs:/var/log/nginx
+    networks:
+      - finance-platform-network
+    profiles:
+      - production
+
+  # Monitoring Services
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: finance-tracker-prometheus
+    restart: unless-stopped
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+    networks:
+      - finance-platform-network
+    profiles:
+      - monitoring
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: finance-tracker-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    networks:
+      - finance-platform-network
+    profiles:
+      - monitoring
+
+  # Database Management Tools
+  adminer:
+    image: adminer:latest
+    container_name: finance-tracker-adminer
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    ports:
+      - "${ADMINER_PORT:-8082}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    networks:
+      - finance-platform-network
+    profiles:
+      - tools
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: finance-tracker-pgadmin
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@finance-tracker.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - finance-platform-network
+    profiles:
+      - tools
+
+  # API Documentation
+  swagger-ui:
+    image: swaggerapi/swagger-ui:latest
+    container_name: finance-tracker-swagger
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      SWAGGER_JSON_URL: http://backend:8080/v3/api-docs
+    ports:
+      - "${SWAGGER_PORT:-8083}:8080"
+    networks:
+      - finance-platform-network
+    profiles:
+      - tools
+
+networks:
+  finance-platform-network:
+    driver: bridge
+    name: finance-platform-network
+
+volumes:
+  postgres_data:
+    driver: local
+    name: finance-tracker-postgres-data
+  redis_data:
+    driver: local
+    name: finance-tracker-redis-data
+  gradle_cache:
+    driver: local
+    name: finance-tracker-gradle-cache
+  backend_logs:
+    driver: local
+    name: finance-tracker-backend-logs
+  ml_service_logs:
+    driver: local
+    name: finance-tracker-ml-service-logs
+  flutter_pub_cache:
+    driver: local
+    name: finance-tracker-flutter-pub-cache
+  flutter_build_cache:
+    driver: local
+    name: finance-tracker-flutter-build-cache
+  prometheus_data:
+    driver: local
+    name: finance-tracker-prometheus-data
+  grafana_data:
+    driver: local
+    name: finance-tracker-grafana-data
+  pgadmin_data:
+    driver: local
+    name: finance-tracker-pgadmin-data
+  nginx_logs:
+    driver: local
+    name: finance-tracker-nginx-logs

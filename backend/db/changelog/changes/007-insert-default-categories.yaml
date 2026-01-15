@@ -1,0 +1,133 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-insert-default-categories
+      author: FinanceAI Team
+      changes:
+        - insert:
+            tableName: categories
+            columns:
+              - column:
+                  name: category_id
+                  value: gen_random_uuid()
+              - column:
+                  name: name
+                  value: Groceries
+              - column:
+                  name: description
+                  value: Food and household items
+              - column:
+                  name: type
+                  value: EXPENSE
+              - column:
+                  name: icon
+                  value: shopping-cart
+              - column:
+                  name: color
+                  value: #4CAF50
+              - column:
+                  name: is_default
+                  value: true
+        
+        - insert:
+            tableName: categories
+            columns:
+              - column:
+                  name: category_id
+                  value: gen_random_uuid()
+              - column:
+                  name: name
+                  value: Rent
+              - column:
+                  name: description
+                  value: Housing rent or mortgage
+              - column:
+                  name: type
+                  value: EXPENSE
+              - column:
+                  name: icon
+                  value: home
+              - column:
+                  name: color
+                  value: #2196F3
+              - column:
+                  name: is_default
+                  value: true
+        
+        - insert:
+            tableName: categories
+            columns:
+              - column:
+                  name: category_id
+                  value: gen_random_uuid()
+              - column:
+                  name: name
+                  value: Transportation
+              - column:
+                  name: description
+                  value: Fuel, public transport, maintenance
+              - column:
+                  name: type
+                  value: EXPENSE
+              - column:
+                  name: icon
+                  value: car
+              - column:
+                  name: color
+                  value: #FF9800
+              - column:
+                  name: is_default
+                  value: true
+        
+        - insert:
+            tableName: categories
+            columns:
+              - column:
+                  name: category_id
+                  value: gen_random_uuid()
+              - column:
+                  name: name
+                  value: Entertainment
+              - column:
+                  name: description
+                  value: Movies, dining out, hobbies
+              - column:
+                  name: type
+                  value: EXPENSE
+              - column:
+                  name: icon
+                  value: film
+              - column:
+                  name: color
+                  value: #9C27B0
+              - column:
+                  name: is_default
+                  value: true
+        
+        - insert:
+            tableName: categories
+            columns:
+              - column:
+                  name: category_id
+                  value: gen_random_uuid()
+              - column:
+                  name: name
+                  value: Salary
+              - column:
+                  name: description
+                  value: Monthly income
+              - column:
+                  name: type
+                  value: INCOME
+              - column:
+                  name: icon
+                  value: dollar-sign
+              - column:
+                  name: color
+                  value: #4CAF50
+              - column:
+                  name: is_default
+                  value: true
+      rollback:
+        - delete:
+            tableName: categories
+            where: is_default = true

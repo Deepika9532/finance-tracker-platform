@@ -1,0 +1,61 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-savings-goals-table
+      author: FinanceAI Team
+      changes:
+        - createTable:
+            tableName: savings_goals
+            columns:
+              - column:
+                  name: goal_id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_savings_goals_user
+                    references: users(user_id)
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_amount
+                  type: DECIMAL(15,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: current_amount
+                  type: DECIMAL(15,2)
+                  defaultValue: 0.00
+              - column:
+                  name: target_date
+                  type: DATE
+              - column:
+                  name: category
+                  type: VARCHAR(50)
+              - column:
+                  name: priority
+                  type: INTEGER
+                  defaultValue: 3
+              - column:
+                  name: is_completed
+                  type: BOOLEAN
+                  defaultValue: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+      rollback:
+        - dropTable:
+            tableName: savings_goals
+            cascadeConstraints: true

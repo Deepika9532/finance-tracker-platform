@@ -1,0 +1,78 @@
+databaseChangeLog:
+  - changeSet:
+      id: 014-create-audit-logs-table
+      author: financeai
+      changes:
+        - createTable:
+            tableName: audit_logs
+            columns:
+              - column:
+                  name: audit_id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+                    primaryKeyName: pk_audit_logs
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: true
+                    foreignKeyName: fk_audit_logs_user
+                    references: users(user_id)
+              - column:
+                  name: action
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entity_type
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entity_id
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: old_values
+                  type: JSONB
+              - column:
+                  name: new_values
+                  type: JSONB
+              - column:
+                  name: ip_address
+                  type: VARCHAR(45)
+              - column:
+                  name: user_agent
+                  type: TEXT
+              - column:
+                  name: request_url
+                  type: TEXT
+              - column:
+                  name: request_method
+                  type: VARCHAR(10)
+              - column:
+                  name: status_code
+                  type: INTEGER
+              - column:
+                  name: error_message
+                  type: TEXT
+              - column:
+                  name: execution_time
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addDefaultValue:
+            tableName: audit_logs
+            columnName: created_at
+            defaultValueComputed: CURRENT_TIMESTAMP
+      rollback:
+        - dropTable:
+            tableName: audit_logs
+            cascadeConstraints: true

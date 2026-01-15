@@ -1,0 +1,158 @@
+# Finance Tracker Platform - Git Ignore File
+# This file ensures sensitive configuration and temporary files are not committed
+
+# === ENVIRONMENT FILES ===
+# Critical: Never commit actual environment files containing secrets
+.env
+.env.local
+.env.*.local
+.env.dev
+.env.staging
+.env.production
+.env.secrets
+.secrets
+config/secrets.json
+secrets/
+
+# === LOG FILES ===
+*.log
+logs/
+log/
+*.log.*
+
+# === DATABASE FILES ===
+*.db
+*.sqlite
+*.sqlite3
+data/
+database/
+
+# === TEMPORARY FILES ===
+tmp/
+temp/
+*.tmp
+*.temp
+
+# === BUILD OUTPUTS ===
+# Node.js / npm
+node_modules/
+dist/
+build/
+.nuxt/
+.next/
+
+# Java / Gradle
+target/
+build/
+.gradle/
+*.jar
+*.war
+*.ear
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Flutter
+.build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+
+# === IDE AND EDITOR FILES ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# === DOCKER ===
+.docker/
+docker-compose.override.yml
+docker-compose.local.yml
+
+# === SSL CERTIFICATES ===
+*.crt
+*.key
+*.pem
+certs/
+ssl/
+
+# === BACKUP FILES ===
+*.bak
+*.backup
+backups/
+
+# === SENSITIVE CONFIGURATION ===
+config/database.yml
+config/secrets.yml
+credentials.json
+service-account-key.json
+aws-credentials
+.gcloud/
+.aws/
+
+# === LOCAL CONFIGURATION ===
+.local
+config/local/
+settings.local.php
+
+# === PACKAGE MANAGER LOCK FILES (sometimes environment-specific) ===
+# Uncomment if your lock files contain environment-specific configs
+# package-lock.json
+# yarn.lock
+# poetry.lock
+# Pipfile.lock
+
+# === MONITORING AND DEBUGGING ===
+heapdump*
+core.*
+*.core
+
+# === DEPLOYMENT ARTIFACTS ===
+.releases/
+deployments/
+.revision
+
+# === TEST COVERAGE ===
+coverage/
+.nyc_output/
+.jest_cache/
+
+# === DOCUMENTATION GENERATION ===
+docs/_build/
+apidocs/
+javadoc/
+
+# === OS-SPECIFIC FILES ===
+# Windows
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+
+# === CUSTOM IGNORE PATTERNS ===
+# Add any project-specific files that should not be committed
+local-config.json
+debug-config.json

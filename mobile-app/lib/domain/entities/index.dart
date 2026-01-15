@@ -1,0 +1,10 @@
+// lib/domain/entities/index.dart
+export 'user.dart';
+export 'dashboard.dart';
+export 'transaction.dart';
+export 'budget.dart';
+export 'category.dart';
+export 'prediction.dart';
+export 'analytics.dart';
+export 'analytics_period.dart';
+export 'auth_params.dart';

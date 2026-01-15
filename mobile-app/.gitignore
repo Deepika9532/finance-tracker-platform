@@ -1,0 +1,525 @@
+# ============================================
+# Finance Tracker - Git Ignore Configuration
+# ============================================
+
+# ============================================
+# Dart / Flutter Generated Files
+# ============================================
+# Generated code
+*.freezed.dart
+*.g.dart
+*.gr.dart
+*.config.dart
+*.inject.summary
+*.inject.dart
+*.config.summary
+*.mocks.dart
+
+# Build output
+**/build/
+**/.build/
+**/dist/
+**/out/
+
+# ============================================
+# Flutter / Dart Specific
+# ============================================
+# Pub related
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+pubspec.lock
+
+# Flutter/Dart/Pub related
+**/doc/api/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+flutter_*.png
+
+# Flutter build outputs
+**/android/app/debug
+**/android/app/profile
+**/android/app/release
+**/android/.gradle
+**/android/captures/
+**/android/gradlew
+**/android/gradlew.bat
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
+**/android/key.properties
+**/android/.idea
+**/android/*.iml
+**/android/*.class
+
+# iOS/XCode related
+**/ios/**/*.mode1v3
+**/ios/**/*.mode2v3
+**/ios/**/*.moved-aside
+**/ios/**/*.pbxuser
+**/ios/**/*.perspectivev3
+**/ios/**/*sync/
+**/ios/**/.sconsign.dblite
+**/ios/**/.tags*
+**/ios/**/.vagrant/
+**/ios/**/DerivedData/
+**/ios/**/Icon?
+**/ios/**/Pods/
+**/ios/**/.symlinks/
+**/ios/**/profile
+**/ios/**/xcuserdata
+**/ios/.generated/
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/App.framework
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/app.flx
+**/ios/Flutter/app.zip
+**/ios/Flutter/flutter_assets/
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/ServiceDefinitions.json
+**/ios/Runner/GeneratedPluginRegistrant.*
+**/ios/Podfile.lock
+**/ios/.symlinks/
+**/ios/**/Flutter/ephemeral
+
+# Coverage
+coverage/
+*.lcov
+test/.test_coverage.dart
+coverage_badge.svg
+
+# Exceptions to above rules
+!**/ios/**/default.mode1v3
+!**/ios/**/default.mode2v3
+!**/ios/**/default.pbxuser
+!**/ios/**/default.perspectivev3
+
+# ============================================
+# Java / Spring Boot Backend
+# ============================================
+# Gradle
+.gradle
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# Gradle wrapper
+gradle-wrapper.jar
+gradle-wrapper.properties
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Spring Boot
+spring-boot-starter-*.jar
+!**/src/main/resources/banner.txt
+
+# ============================================
+# IDEs and Editors
+# ============================================
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+.idea_modules/
+
+# VS Code
+.vscode/
+*.code-workspace
+.history/
+
+# Eclipse
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+tmp/
+*.tmp
+*.bak
+*.swp
+*~.nib
+local.properties
+.loadpath
+.recommenders
+
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+# Android Studio
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+output.json
+
+# Xcode
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcworkspace/contents.xcworkspacedata
+/*.gcno
+**/xcshareddata/WorkspaceSettings.xcsettings
+
+# ============================================
+# Operating System Files
+# ============================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ============================================
+# Environment & Configuration Files
+# ============================================
+.env
+.env.local
+.env.*.local
+.env.development
+.env.test
+.env.production
+*.env
+secrets.yml
+secrets.yaml
+application-local.yml
+application-local.properties
+firebase_options.dart
+
+# API Keys and Secrets
+**/google-services.json
+**/GoogleService-Info.plist
+firebase.json
+.firebaserc
+serviceAccountKey.json
+credentials.json
+
+# Signing keys
+*.jks
+*.keystore
+*.p12
+*.pem
+*.p8
+*.mobileprovision
+*.certSigningRequest
+
+# ============================================
+# Database Files
+# ============================================
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.sql.gz
+
+# H2 Database
+*.h2.db
+*.trace.db
+
+# PostgreSQL
+*.backup
+*.dump
+
+# ============================================
+# Logs and Temporary Files
+# ============================================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Crash logs
+crash-*.log
+
+# ============================================
+# Testing & Coverage
+# ============================================
+# Test results
+test-results/
+junit.xml
+test-report.html
+
+# Code coverage
+.nyc_output
+coverage
+*.lcov
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Visual regression testing
+__snapshots__/
+__image_snapshots__/
+.chromatic/
+
+# ============================================
+# Dependencies & Package Managers
+# ============================================
+# Node modules (if using any Node tools)
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+
+# Python (if using any Python tools)
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+.venv
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# ============================================
+# Documentation & Reports
+# ============================================
+# Generated documentation
+docs/_build/
+docs/.doctrees/
+site/
+.jekyll-cache/
+.sass-cache/
+
+# Report files
+*.pdf
+*.docx
+*.xlsx
+!docs/**/*.pdf
+!docs/**/*.docx
+
+# ============================================
+# Cloud & Deployment
+# ============================================
+# Docker
+docker-compose.override.yml
+.dockerignore
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform.lock.hcl
+
+# Kubernetes
+kubeconfig
+*.kubeconfig
+
+# CI/CD
+.gitlab-ci-local/
+
+# ============================================
+# Assets & Media (Large Files)
+# ============================================
+# Uncomment if you want to ignore certain asset types
+# *.jpg
+# *.jpeg
+# *.png
+# *.gif
+# *.mp4
+# *.mov
+# *.avi
+
+# ============================================
+# Miscellaneous
+# ============================================
+# Backups
+*.backup
+*.old
+*.orig
+*.save
+*~
+
+# Archives
+*.7z
+*.dmg
+*.gz
+*.iso
+*.jar
+*.rar
+*.tar
+*.zip
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+tmp/
+
+# Cache files
+.cache/
+*.cache
+
+# Debug files
+debug/
+*.dSYM/
+*.su
+*.idb
+*.pdb
+
+# Profiling
+*.prof
+*.hprof
+
+# Benchmark results
+benchmark/
+*.benchmark
+
+# Lock files (be selective about which to ignore)
+# Uncomment if needed:
+# Gemfile.lock
+# Podfile.lock
+# composer.lock
+
+# ============================================
+# Project Specific
+# ============================================
+# Custom build outputs
+release/
+releases/
+
+# Generated assets
+generated_assets/
+
+# Private notes
+NOTES.md
+TODO.private.md
+.scratch/
+
+# Local configuration overrides
+local.properties
+local_config.yml
+
+# ============================================
+# Security & Compliance
+# ============================================
+# Security scan results
+.snyk
+.security/
+security_scan_results/
+
+# Compliance reports
+compliance/
+audit/
+
+# ============================================
+# Performance & Monitoring
+# ============================================
+# Performance test results
+*.jmeter
+performance_tests/results/
+
+# Monitoring data
+monitoring/
+metrics/
+
+# ============================================
+# Keep Important Files
+# ============================================
+# Keep these files even if empty
+!.gitkeep
+!.keep
+!README.md
+!LICENSE
+!CONTRIBUTING.md
+!CODE_OF_CONDUCT.md
+
+# ============================================
+# End of .gitignore
+# ============================================

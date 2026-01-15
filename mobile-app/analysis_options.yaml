@@ -1,0 +1,95 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "**/*.gr.dart"
+  strong-mode:
+    implicit-casts: false
+    implicit-dynamic: false
+
+linter:
+  rules:
+    # Style
+    avoid_empty_else: true
+    avoid_print: false
+    avoid_returning_null: true
+    avoid_unused_constructor_parameters: true
+    await_only_futures: true
+    camel_case_types: true
+    constant_identifier_names: false
+    empty_statements: true
+    library_names: false
+    library_prefixes: false
+    non_constant_identifier_names: false
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    prefer_final_fields: true
+    prefer_final_locals: true
+    prefer_typing_uninitialized_variables: true
+    unnecessary_getters_setters: true
+    use_full_hex_values_for_flutter_colors: true
+    use_function_type_syntax_for_parameters: false
+    use_to_and_as_if_applicable: true
+    
+    # Documentation
+    always_declare_return_types: true
+    always_require_non_null_named_parameters: true
+    annotate_overrides: true
+    one_member_abstracts: false
+    overridden_fields: false
+    package_api_docs: false
+    package_prefixed_library_names: false
+    prefer_adjacent_string_concatenation: false
+    prefer_conditional_assignment: false
+    prefer_contains: false
+    prefer_equal_for_default_values: false
+    prefer_expression_function_bodies: false
+    prefer_generic_function_type_aliases: false
+    prefer_if_null_operators: false
+    prefer_is_empty: false
+    prefer_is_not_empty: false
+    prefer_single_quotes: true
+    prefer_spread_collections: false
+    sort_constructors_first: true
+    sort_pub_dependencies: true
+    sort_unnamed_constructors_first: true
+    type_init_formals: true
+    
+    # Errors
+    always_use_package_imports: true
+    avoid_relative_lib_imports: true
+    avoid_web_libraries_in_flutter: false
+    cancel_subscriptions: true
+    close_sinks: true
+    comment_references: true
+    control_flow_in_finally: false
+    directives_ordering: false
+    empty_catches: true
+    empty_constructor_bodies: false
+    implementation_imports: true
+    invariant_booleans: false
+    iterable_contains_unrelated_type: false
+    list_remove_unrelated_type: false
+    literal_only_boolean_expressions: false
+    no_adjacent_strings_in_list: false
+    no_duplicate_case_values: false
+    test_types_in_equals: false
+    throw_in_finally: false
+    unawaited_futures: true
+    unnecessary_const: false
+    unnecessary_new: false
+    unnecessary_null_in_if_null_operators: false
+    unrelated_type_equality_checks: false
+    valid_regexps: false
+    
+    # Performance
+    prefer_const_constructors_in_immutables: true
+    prefer_foreach: false
+    prefer_interpolation_to_compose_strings: false
+    unnecessary_lambdas: false
+    unnecessary_statements: false
+    use_raw_strings: false
+    use_setters_to_change_properties: false
+    use_string_buffers: false

@@ -1,0 +1,254 @@
+# Production Environment Configuration
+app:
+  name: "Finance App"
+  version: "1.0.0"
+  debug: false
+  api:
+    base-url: "https://api.finance-app.com"
+    rate-limit:
+      enabled: true
+      requests-per-minute: 100
+  jwt:
+    # IMPORTANT: Use environment variable for production
+    secret: "${JWT_SECRET:prod-secret-base64-encoded-key-from-env-var}"
+    expiration: 86400000 # 24 hours
+    refresh-expiration: 604800000 # 7 days
+    issuer: "finance-app-prod"
+  cache:
+    enabled: true
+    ttl:
+      analytics: 3600 # 1 hour
+      transactions: 1800 # 30 minutes
+  logging:
+    level: "INFO"
+    sql-queries: false
+
+spring:
+  # Database Configuration - Use environment variables
+  datasource:
+    url: "${DATABASE_URL:jdbc:postgresql://localhost:5432/financedb}"
+    username: "${DATABASE_USERNAME:postgres}"
+    password: "${DATABASE_PASSWORD}"
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 10
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: "FinanceProdPool"
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+  
+  # JPA Configuration
+  jpa:
+    hibernate:
+      ddl-auto: "validate" # Use 'validate' or 'none' in production
+    show-sql: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        connection:
+          provider_disables_autocommit: true
+    database-platform: "org.hibernate.dialect.PostgreSQLDialect"
+    open-in-view: false
+  
+  # Server Configuration
+  server:
+    port: ${PORT:8080}
+    servlet:
+      context-path: "/api"
+    compression:
+      enabled: true
+      mime-types: "text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json"
+      min-response-size: 2048
+    tomcat:
+      max-connections: 10000
+      max-threads: 200
+      min-spare-threads: 20
+      connection-timeout: 5000
+  
+  # CORS Configuration (Production)
+  cors:
+    allowed-origins: "https://finance-app.com,https://app.finance-app.com"
+    allowed-methods: "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+    allowed-headers: "Authorization,Content-Type,X-Requested-With,X-CSRF-Token"
+    exposed-headers: "Authorization,Content-Type"
+    allow-credentials: true
+    max-age: 3600
+  
+  # Mail Configuration (Production - e.g., SendGrid, AWS SES)
+  mail:
+    host: "${MAIL_HOST:smtp.sendgrid.net}"
+    port: ${MAIL_PORT:587}
+    username: "${MAIL_USERNAME}"
+    password: "${MAIL_PASSWORD}"
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+        transport:
+          protocol: "smtp"
+  
+  # Redis Configuration (Production)
+  redis:
+    host: "${REDIS_HOST:localhost}"
+    port: ${REDIS_PORT:6379}
+    password: "${REDIS_PASSWORD:}"
+    timeout: 5000
+    lettuce:
+      pool:
+        max-active: 20
+        max-idle: 10
+        min-idle: 5
+        max-wait: 5000
+  
+  # Actuator Endpoints (Restricted in production)
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: "health,info"
+        base-path: "/admin"
+        path-mapping:
+          health: "status"
+    endpoint:
+      health:
+        show-details: "when-authorized"
+        probes:
+          enabled: true
+    info:
+      env:
+        enabled: true
+    metrics:
+      export:
+        prometheus:
+          enabled: true
+  
+  # Liquibase Configuration
+  liquibase:
+    enabled: true
+    change-log: "classpath:db/changelog/db.changelog-master.yaml"
+    contexts: "prod"
+    drop-first: false
+  
+  # Security
+  security:
+    require-ssl: true
+  
+  # Cloud (if using cloud services)
+  cloud:
+    aws:
+      region:
+        static: "${AWS_REGION:us-east-1}"
+      credentials:
+        access-key: "${AWS_ACCESS_KEY}"
+        secret-key: "${AWS_SECRET_KEY}"
+    gcp:
+      credentials:
+        location: "${GOOGLE_APPLICATION_CREDENTIALS}"
+
+# Logging Configuration (Production)
+logging:
+  level:
+    com.finance.tracker: "INFO"
+    org.springframework: "WARN"
+    org.hibernate: "WARN"
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} %-5level [%thread] %logger{36} - %msg%n"
+    json: "{\"timestamp\":\"%d{yyyy-MM-dd HH:mm:ss}\",\"level\":\"%level\",\"thread\":\"%thread\",\"logger\":\"%logger\",\"message\":\"%message\",\"exception\":\"%exception\"}"
+  file:
+    name: "/var/log/finance-app/finance-app.log"
+    max-size: "100MB"
+    max-history: 30
+    total-size-cap: "3GB"
+  logstash:
+    enabled: false
+    host: "${LOGSTASH_HOST:localhost}"
+    port: ${LOGSTASH_PORT:5000}
+
+# Swagger/OpenAPI Configuration (Limited in production)
+springdoc:
+  api-docs:
+    enabled: false # Disable in production or secure it
+    path: "/v3/api-docs"
+  swagger-ui:
+    enabled: false # Disable in production
+
+# ML Service Configuration
+ml:
+  service:
+    url: "${ML_SERVICE_URL:http://ml-service:8000}"
+    timeout: 10000
+    enabled: true
+    api-key: "${ML_API_KEY}"
+    retry:
+      max-attempts: 3
+      backoff-delay: 1000
+
+# File Upload Configuration (Production)
+file:
+  upload:
+    max-size: "25MB"
+    allowed-extensions: "jpg,jpeg,png,pdf,csv"
+    location: "/var/uploads"
+    s3:
+      enabled: true
+      bucket-name: "${AWS_S3_BUCKET:finance-app-uploads}"
+      region: "${AWS_REGION:us-east-1}"
+
+# Monitoring and Observability
+management:
+  tracing:
+    sampling:
+      probability: 0.1
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  zipkin:
+    tracing:
+      endpoint: "${ZIPKIN_URL:http://zipkin:9411/api/v2/spans}"
+      enabled: ${ZIPKIN_ENABLED:false}
+
+# Rate Limiting
+resilience4j:
+  ratelimiter:
+    instances:
+      api:
+        limit-for-period: 100
+        limit-refresh-period: 1m
+        timeout-duration: 0
+        allow-health-indicator: true
+      auth:
+        limit-for-period: 10
+        limit-refresh-period: 1m
+        timeout-duration: 0
+
+# External Services
+external:
+  exchange-rates:
+    api-url: "https://api.exchangerate-api.com/v4/latest/USD"
+    cache-ttl: 3600
+  notification:
+    slack:
+      webhook-url: "${SLACK_WEBHOOK_URL}"
+      enabled: true
+    email:
+      enabled: true
+
+# Security Headers
+security:
+  headers:
+    content-security-policy: "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com"
+    x-frame-options: "DENY"
+    x-content-type-options: "nosniff"
+    x-xss-protection: "1; mode=block"
+    referrer-policy: "strict-origin-when-cross-origin"

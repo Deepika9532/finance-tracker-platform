@@ -1,0 +1,28 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-insert-test-budgets
+      author: FinanceAI Team
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO budgets (budget_id, user_id, category_id, amount, month, year)
+              SELECT 
+                gen_random_uuid(),
+                'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+                category_id,
+                CASE 
+                  WHEN name = 'Groceries' THEN 300.00
+                  WHEN name = 'Rent' THEN 1200.00
+                  WHEN name = 'Transportation' THEN 200.00
+                  WHEN name = 'Entertainment' THEN 150.00
+                END,
+                EXTRACT(MONTH FROM CURRENT_DATE),
+                EXTRACT(YEAR FROM CURRENT_DATE)
+              FROM categories
+              WHERE is_default = true
+              AND type = 'EXPENSE'
+              AND name IN ('Groceries', 'Rent', 'Transportation', 'Entertainment')
+      rollback:
+        - delete:
+            tableName: budgets
+            where: user_id = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'

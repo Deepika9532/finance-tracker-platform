@@ -1,0 +1,325 @@
+# Model Configuration for ML Service
+# This file defines model settings, preprocessing pipelines, and inference parameters
+
+# Model Registry
+models:
+  # Classification Model Example
+  classifier_v1:
+    name: "binary_classifier"
+    version: "v1.0.0"
+    type: "classification"
+    framework: "scikit-learn"
+    path: "models/classifier_v1.pkl"
+    
+    # Model metadata
+    metadata:
+      description: "Binary classification model for customer churn prediction"
+      trained_date: "2024-01-15"
+      training_dataset: "customer_data_2023.csv"
+      training_samples: 100000
+      accuracy: 0.89
+      precision: 0.87
+      recall: 0.91
+      f1_score: 0.89
+    
+    # Input features
+    features:
+      - name: "age"
+        type: "numeric"
+        required: true
+        min: 18
+        max: 100
+      - name: "income"
+        type: "numeric"
+        required: true
+        min: 0
+        max: 1000000
+      - name: "tenure_months"
+        type: "numeric"
+        required: true
+        min: 0
+        max: 120
+      - name: "num_products"
+        type: "integer"
+        required: true
+        min: 1
+        max: 10
+      - name: "is_active"
+        type: "boolean"
+        required: true
+      - name: "region"
+        type: "categorical"
+        required: true
+        categories: ["north", "south", "east", "west", "central"]
+    
+    # Preprocessing
+    preprocessing:
+      numeric_features:
+        - age
+        - income
+        - tenure_months
+        - num_products
+      
+      categorical_features:
+        - region
+      
+      scaling:
+        method: "standard"  # standard, minmax, robust
+        numeric_features:
+          - age
+          - income
+          - tenure_months
+      
+      encoding:
+        method: "onehot"  # onehot, label, ordinal
+        categorical_features:
+          - region
+      
+      missing_value_strategy:
+        numeric: "mean"  # mean, median, mode, forward_fill
+        categorical: "mode"
+    
+    # Inference settings
+    inference:
+      batch_size: 32
+      timeout_seconds: 30
+      max_retries: 3
+      enable_caching: true
+      cache_ttl_seconds: 3600
+    
+    # Output configuration
+    output:
+      type: "probability"  # class, probability, both
+      threshold: 0.5
+      labels:
+        0: "no_churn"
+        1: "churn"
+  
+  # Regression Model Example
+  regressor_v1:
+    name: "price_predictor"
+    version: "v1.0.0"
+    type: "regression"
+    framework: "xgboost"
+    path: "models/regressor_v1.pkl"
+    
+    metadata:
+      description: "Regression model for price prediction"
+      trained_date: "2024-01-20"
+      r2_score: 0.92
+      rmse: 124.5
+      mae: 89.3
+    
+    features:
+      - name: "square_feet"
+        type: "numeric"
+        required: true
+        min: 100
+        max: 10000
+      - name: "num_bedrooms"
+        type: "integer"
+        required: true
+        min: 1
+        max: 10
+      - name: "num_bathrooms"
+        type: "numeric"
+        required: true
+        min: 1
+        max: 8
+      - name: "year_built"
+        type: "integer"
+        required: true
+        min: 1900
+        max: 2024
+      - name: "location_score"
+        type: "numeric"
+        required: false
+        default: 5.0
+        min: 0
+        max: 10
+    
+    preprocessing:
+      numeric_features:
+        - square_feet
+        - num_bedrooms
+        - num_bathrooms
+        - year_built
+        - location_score
+      
+      scaling:
+        method: "robust"
+        numeric_features:
+          - square_feet
+          - year_built
+      
+      feature_engineering:
+        - name: "age"
+          formula: "2024 - year_built"
+        - name: "bath_bed_ratio"
+          formula: "num_bathrooms / num_bedrooms"
+    
+    inference:
+      batch_size: 64
+      timeout_seconds: 20
+      enable_caching: true
+    
+    output:
+      type: "value"
+      post_processing:
+        - operation: "clip"
+          min: 50000
+          max: 5000000
+        - operation: "round"
+          decimals: 0
+
+  # Deep Learning Model Example (PyTorch/TensorFlow)
+  neural_net_v1:
+    name: "image_classifier"
+    version: "v1.0.0"
+    type: "classification"
+    framework: "pytorch"
+    path: "models/neural_net_v1.pth"
+    
+    metadata:
+      description: "CNN for image classification"
+      architecture: "ResNet50"
+      trained_date: "2024-01-25"
+      accuracy: 0.95
+      num_classes: 10
+    
+    input:
+      type: "image"
+      shape: [224, 224, 3]
+      color_mode: "RGB"
+      normalization:
+        mean: [0.485, 0.456, 0.406]
+        std: [0.229, 0.224, 0.225]
+    
+    preprocessing:
+      resize: [224, 224]
+      center_crop: true
+      normalize: true
+    
+    inference:
+      batch_size: 16
+      device: "cuda"  # cuda, cpu, auto
+      timeout_seconds: 60
+      enable_caching: false
+    
+    output:
+      type: "probability"
+      top_k: 5
+      labels:
+        0: "cat"
+        1: "dog"
+        2: "bird"
+        3: "fish"
+        4: "horse"
+        5: "sheep"
+        6: "cow"
+        7: "elephant"
+        8: "bear"
+        9: "zebra"
+
+# Global Inference Settings
+global_inference:
+  # Default settings applied to all models
+  default_timeout: 30
+  max_batch_size: 100
+  enable_model_caching: true
+  model_cache_ttl: 3600
+  
+  # GPU settings
+  gpu:
+    enabled: false
+    device_id: 0
+    memory_fraction: 0.8
+  
+  # Performance optimization
+  optimization:
+    use_onnx: false
+    quantization: false
+    pruning: false
+    mixed_precision: false
+
+# Monitoring and Logging
+monitoring:
+  # Track model performance
+  track_predictions: true
+  track_latency: true
+  track_errors: true
+  
+  # Metrics to collect
+  metrics:
+    - prediction_time
+    - preprocessing_time
+    - postprocessing_time
+    - batch_size
+    - model_version
+  
+  # Alerting thresholds
+  alerts:
+    max_latency_ms: 1000
+    max_error_rate: 0.05
+    min_cache_hit_rate: 0.7
+
+# Feature Store (optional)
+feature_store:
+  enabled: false
+  type: "redis"
+  ttl_seconds: 86400
+  namespace: "ml_features"
+
+# A/B Testing Configuration
+ab_testing:
+  enabled: false
+  experiments:
+    - name: "model_comparison"
+      models:
+        - name: "classifier_v1"
+          traffic_percentage: 50
+        - name: "classifier_v2"
+          traffic_percentage: 50
+      evaluation_metric: "accuracy"
+
+# Model Validation Rules
+validation:
+  # Input validation
+  validate_input_schema: true
+  validate_feature_ranges: true
+  check_missing_values: true
+  
+  # Output validation
+  validate_output_schema: true
+  check_output_ranges: true
+  
+  # Data quality checks
+  data_quality:
+    max_missing_percentage: 10
+    max_outlier_percentage: 5
+    check_data_drift: true
+    drift_threshold: 0.1
+
+# Deployment Strategy
+deployment:
+  strategy: "blue_green"  # blue_green, canary, rolling
+  
+  rollback:
+    enabled: true
+    automatic: true
+    conditions:
+      - metric: "error_rate"
+        threshold: 0.1
+      - metric: "latency_p99"
+        threshold: 2000
+
+# Model Versioning
+versioning:
+  auto_version: true
+  version_format: "semantic"  # semantic, timestamp, sequential
+  keep_previous_versions: 3
+  
+  # Model registry
+  registry:
+    type: "mlflow"  # mlflow, local, s3
+    url: "http://localhost:5000"

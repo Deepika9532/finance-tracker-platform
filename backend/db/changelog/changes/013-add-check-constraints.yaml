@@ -1,0 +1,90 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-add-check-constraints
+      author: financeai
+      changes:
+        - addCheckConstraint:
+            tableName: users
+            constraintName: chk_users_monthly_income
+            constraintBody: monthly_income >= 0
+        - addCheckConstraint:
+            tableName: transactions
+            constraintName: chk_transactions_amount
+            constraintBody: amount > 0
+        - addCheckConstraint:
+            tableName: transactions
+            constraintName: chk_transactions_type
+            constraintBody: type IN ('INCOME', 'EXPENSE')
+        - addCheckConstraint:
+            tableName: categories
+            constraintName: chk_categories_type
+            constraintBody: type IN ('INCOME', 'EXPENSE')
+        - addCheckConstraint:
+            tableName: budgets
+            constraintName: chk_budgets_amount
+            constraintBody: amount > 0
+        - addCheckConstraint:
+            tableName: budgets
+            constraintName: chk_budgets_month
+            constraintBody: month >= 1 AND month <= 12
+        - addCheckConstraint:
+            tableName: budgets
+            constraintName: chk_budgets_year
+            constraintBody: year >= 2020 AND year <= 2100
+        - addCheckConstraint:
+            tableName: budgets
+            constraintName: chk_budgets_notification_threshold
+            constraintBody: notification_threshold >= 0 AND notification_threshold <= 100
+        - addCheckConstraint:
+            tableName: savings_goals
+            constraintName: chk_savings_goals_amounts
+            constraintBody: target_amount > 0 AND current_amount >= 0 AND current_amount <= target_amount
+        - addCheckConstraint:
+            tableName: savings_goals
+            constraintName: chk_savings_goals_priority
+            constraintBody: priority >= 1 AND priority <= 5
+        - addCheckConstraint:
+            tableName: ml_predictions
+            constraintName: chk_ml_predictions_amount
+            constraintBody: predicted_amount > 0
+        - addCheckConstraint:
+            tableName: ml_predictions
+            constraintName: chk_ml_predictions_confidence
+            constraintBody: confidence_score >= 0 AND confidence_score <= 1
+      rollback:
+        - dropCheckConstraint:
+            tableName: users
+            constraintName: chk_users_monthly_income
+        - dropCheckConstraint:
+            tableName: transactions
+            constraintName: chk_transactions_amount
+        - dropCheckConstraint:
+            tableName: transactions
+            constraintName: chk_transactions_type
+        - dropCheckConstraint:
+            tableName: categories
+            constraintName: chk_categories_type
+        - dropCheckConstraint:
+            tableName: budgets
+            constraintName: chk_budgets_amount
+        - dropCheckConstraint:
+            tableName: budgets
+            constraintName: chk_budgets_month
+        - dropCheckConstraint:
+            tableName: budgets
+            constraintName: chk_budgets_year
+        - dropCheckConstraint:
+            tableName: budgets
+            constraintName: chk_budgets_notification_threshold
+        - dropCheckConstraint:
+            tableName: savings_goals
+            constraintName: chk_savings_goals_amounts
+        - dropCheckConstraint:
+            tableName: savings_goals
+            constraintName: chk_savings_goals_priority
+        - dropCheckConstraint:
+            tableName: ml_predictions
+            constraintName: chk_ml_predictions_amount
+        - dropCheckConstraint:
+            tableName: ml_predictions
+            constraintName: chk_ml_predictions_confidence

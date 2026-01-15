@@ -1,0 +1,32 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-insert-test-transactions
+      author: FinanceAI Team
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO transactions (transaction_id, user_id, category_id, amount, description, transaction_date, type, payment_method, location, tags)
+              SELECT 
+                gen_random_uuid(),
+                'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+                category_id,
+                CASE 
+                  WHEN name = 'Groceries' THEN 150.75
+                  WHEN name = 'Rent' THEN 1200.00
+                  WHEN name = 'Transportation' THEN 85.50
+                  WHEN name = 'Entertainment' THEN 65.25
+                  WHEN name = 'Salary' THEN 5000.00
+                END,
+                'Monthly ' || name,
+                CURRENT_DATE - INTERVAL '1 month',
+                CASE WHEN name = 'Salary' THEN 'INCOME' ELSE 'EXPENSE' END,
+                'Credit Card',
+                'Local Store',
+                '{"monthly", "essential"}'
+              FROM categories
+              WHERE is_default = true
+              AND name IN ('Groceries', 'Rent', 'Transportation', 'Entertainment', 'Salary')
+      rollback:
+        - delete:
+            tableName: transactions
+            where: user_id = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'

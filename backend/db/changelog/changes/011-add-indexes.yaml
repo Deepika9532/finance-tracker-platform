@@ -1,0 +1,61 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-add-indexes
+      author: FinanceAI Team
+      changes:
+        - createIndex:
+            tableName: users
+            indexName: idx_users_email
+            columns:
+              - column:
+                  name: email
+        
+        - createIndex:
+            tableName: users
+            indexName: idx_users_username
+            columns:
+              - column:
+                  name: username
+        
+        - createIndex:
+            tableName: transactions
+            indexName: idx_transactions_user_date
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: transaction_date
+        
+        - createIndex:
+            tableName: transactions
+            indexName: idx_transactions_category
+            columns:
+              - column:
+                  name: category_id
+        
+        - createIndex:
+            tableName: budgets
+            indexName: idx_budgets_user_month_year
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: month
+              - column:
+                  name: year
+        
+        - createIndex:
+            tableName: savings_goals
+            indexName: idx_savings_goals_user
+            columns:
+              - column:
+                  name: user_id
+        
+        - createIndex:
+            tableName: ml_predictions
+            indexName: idx_ml_predictions_user_date
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: prediction_date
