@@ -79,7 +79,7 @@ This platform integrates three core components into a unified financial ecosyste
 
 1. **Clone the repository**
 ```bash
-git clone https://github.com/yourusername/finance-tracker-platform.git
+git clone https://github.com/Deepika9532/finance-tracker-platform.git
 cd finance-tracker-platform
 ```
 
